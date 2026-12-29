@@ -1,0 +1,17 @@
+{
+  "name": "conversational-data-analyst",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "concurrently -n server,client -c blue,green \"npm.cmd --prefix server run dev\" \"npm.cmd --prefix client run dev\"",
+    "dev:server": "npm.cmd --prefix server run dev",
+    "dev:client": "npm.cmd --prefix client run dev",
+    "seed": "npm.cmd --prefix server run db:seed",
+    "typecheck": "npm.cmd --prefix server run typecheck && npm.cmd --prefix client run typecheck",
+    "build": "npm.cmd --prefix server run build && npm.cmd --prefix client run build",
+    "test": "npm.cmd --prefix server run test && npm.cmd --prefix client run test"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
