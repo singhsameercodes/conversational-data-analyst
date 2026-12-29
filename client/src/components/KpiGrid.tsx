@@ -5,9 +5,9 @@ export function KpiGrid({ kpis }: { kpis: KpiCard[] }) {
 
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-      {kpis.map((kpi) => (
+      {kpis.map((kpi, idx) => (
         <div
-          key={kpi.label}
+          key={`${kpi.label}-${idx}`}
           className="rounded-xl bg-slate-950/70 border border-slate-800 px-3.5 py-3"
         >
           <p className="text-[11px] uppercase tracking-wider text-slate-400 font-medium">

@@ -243,10 +243,20 @@ export async function queryRejectionReasonsBreakdown(
     .sort((a, b) => b.count - a.count)
     .slice(0, limit);
 
+  const branchMap = new Map<string, { branch: string; totalRejected: number; reasons: Record<string, number> }>();
+  for (const r of filtered) {
+    const key = r.reason ?? "Unspecified";
+    const entry = branchMap.get(r.branchName) ?? { branch: r.branchName, totalRejected: 0, reasons: {} };
+    entry.totalRejected += 1;
+    entry.reasons[key] = (entry.reasons[key] ?? 0) + 1;
+    branchMap.set(r.branchName, entry);
+  }
+
   return {
     datasetsUsed: ["onboarding_applications", "branches"],
-    queryPreview: `drizzle.select(rejectionReason).from(onboarding_applications).where(status='Rejected') -> grouped by reason`,
+    queryPreview: `drizzle.select(rejectionReason, branchName).from(onboarding_applications).innerJoin(branches).where(status='Rejected') -> grouped by reason & branch`,
     rows: result,
+    byBranch: Array.from(branchMap.values()).sort((a, b) => b.totalRejected - a.totalRejected),
     summary: { totalRejected: total },
   };
 }
@@ -278,18 +288,30 @@ export async function queryTopCustomersByTransactionValue(
     .orderBy(sql`SUM(${transactions.amount}) DESC`)
     .limit(limit);
 
+  const mappedRows = rows.map((r, i) => ({
+    rank: i + 1,
+    customerName: r.customerName,
+    segment: r.segment,
+    branch: r.branchName,
+    totalValue: Number(r.totalValue),
+    txCount: Number(r.txCount),
+    avgTxValue: Number(r.avgTxValue),
+  }));
+
+  const combinedTotalValue = Number(
+    mappedRows.reduce((s, r) => s + r.totalValue, 0).toFixed(2),
+  );
+  const combinedTxCount = mappedRows.reduce((s, r) => s + r.txCount, 0);
+
   return {
     datasetsUsed: ["customers", "transactions", "branches"],
     queryPreview: `drizzle.select(customer, SUM(amount), COUNT(*)).from(transactions).innerJoin(customers).innerJoin(branches)${args.includeNonCompleted ? "" : ".where(status='Completed')"}.orderBy(SUM(amount) DESC).limit(${limit})`,
-    rows: rows.map((r, i) => ({
-      rank: i + 1,
-      customerName: r.customerName,
-      segment: r.segment,
-      branch: r.branchName,
-      totalValue: Number(r.totalValue),
-      txCount: Number(r.txCount),
-      avgTxValue: Number(r.avgTxValue),
-    })),
+    rows: mappedRows,
+    summary: {
+      customerCount: mappedRows.length,
+      combinedTotalValue,
+      combinedTxCount,
+    },
   };
 }
 
@@ -351,10 +373,20 @@ export async function queryTransactionAndBranchAnalytics(
     rows.sort((a, b) => Number(b.totalValue) - Number(a.totalValue));
   }
 
+  const totalValueSum = Number(
+    rows.reduce((s, r) => s + Number(r.totalValue), 0).toFixed(2),
+  );
+  const totalTxCount = rows.reduce((s, r) => s + Number(r.txCount), 0);
+
   return {
     datasetsUsed: ["transactions", "branches", "customers"],
     queryPreview: `drizzle.select().from(transactions).innerJoin(branches).innerJoin(customers) -> grouped by ${args.groupBy}`,
     rows,
+    summary: {
+      groupCount: rows.length,
+      totalValueSum,
+      totalTxCount,
+    },
   };
 }
 

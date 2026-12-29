@@ -25,7 +25,7 @@ export function ChatMessageList({
       {messages.map((msg) =>
         msg.role === "user" ? (
           <div key={msg.id} className="flex justify-end gap-2.5">
-            <div className="max-w-xl rounded-2xl rounded-tr-sm bg-blue-600 text-white px-4 py-2.5 text-sm shadow">
+            <div className="max-w-xl rounded-2xl rounded-tr-sm bg-blue-600 text-white px-4 py-2.5 text-sm shadow break-words">
               {msg.content}
             </div>
             <div className="h-8 w-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center shrink-0 text-slate-300">
@@ -48,6 +48,7 @@ export function ChatMessageList({
                   <AnalyticsCard
                     response={msg.response}
                     durationMs={msg.durationMs}
+                    disabled={loading}
                     onFollowUp={onFollowUp}
                   />
                 )

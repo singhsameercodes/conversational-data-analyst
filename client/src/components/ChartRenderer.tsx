@@ -21,14 +21,43 @@ interface ChartRendererProps {
   chartRef: RefObject<HTMLDivElement>;
 }
 
+function truncateLabel(value: unknown, maxLen = 16): string {
+  const s = String(value ?? "");
+  return s.length > maxLen ? `${s.slice(0, maxLen - 1)}…` : s;
+}
+
+function safeTooltipFormat(
+  value: number | string,
+  yFormat: ChartSpec["yFormat"],
+): string {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return String(value);
+  return formatValue(num, yFormat);
+}
+
 export function ChartRenderer({ chart, chartRef }: ChartRendererProps) {
+  if (chart.data.length === 0) {
+    return (
+      <div
+        ref={chartRef}
+        className="rounded-xl bg-slate-950/80 border border-slate-800 p-4"
+      >
+        <h3 className="text-sm font-semibold text-slate-100 mb-2">{chart.title}</h3>
+        <p className="text-xs text-slate-400 py-8 text-center">No chart data available.</p>
+      </div>
+    );
+  }
+
+  const angleLabels = chart.data.length > 5;
+
   return (
     <div
       ref={chartRef}
       className="rounded-xl bg-slate-950/80 border border-slate-800 p-4"
     >
       <h3 className="text-sm font-semibold text-slate-100 mb-3">{chart.title}</h3>
-      <div className="h-72 w-full">
+      <div className="overflow-x-auto">
+      <div className={`h-72 ${chart.type === "bar" && chart.data.length > 6 ? "min-w-[520px] w-full" : "w-full"}`}>
         <ResponsiveContainer width="100%" height="100%">
           {chart.type === "line" ? (
             <LineChart data={chart.data} margin={{ top: 8, right: 18, left: 4, bottom: 16 }}>
@@ -54,7 +83,7 @@ export function ChartRenderer({ chart, chartRef }: ChartRendererProps) {
                   color: "#f8fafc",
                 }}
                 formatter={(value: number | string) =>
-                  formatValue(Number(value), chart.yFormat)
+                  safeTooltipFormat(value, chart.yFormat)
                 }
               />
               <Legend wrapperStyle={{ fontSize: "12px" }} />
@@ -72,7 +101,10 @@ export function ChartRenderer({ chart, chartRef }: ChartRendererProps) {
               ))}
             </LineChart>
           ) : (
-            <BarChart data={chart.data} margin={{ top: 8, right: 18, left: 4, bottom: 28 }}>
+            <BarChart
+              data={chart.data}
+              margin={{ top: 8, right: 18, left: 4, bottom: angleLabels ? 36 : 16 }}
+            >
               <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
               <XAxis
                 dataKey={chart.xKey}
@@ -80,9 +112,10 @@ export function ChartRenderer({ chart, chartRef }: ChartRendererProps) {
                 fontSize={11}
                 tickLine={false}
                 interval={0}
-                angle={chart.data.length > 5 ? -20 : 0}
-                textAnchor={chart.data.length > 5 ? "end" : "middle"}
-                height={chart.data.length > 5 ? 56 : 30}
+                angle={angleLabels ? -25 : 0}
+                textAnchor={angleLabels ? "end" : "middle"}
+                height={angleLabels ? 64 : 30}
+                tickFormatter={(v) => truncateLabel(v, angleLabels ? 16 : 22)}
               />
               <YAxis
                 stroke="#94a3b8"
@@ -99,7 +132,7 @@ export function ChartRenderer({ chart, chartRef }: ChartRendererProps) {
                   color: "#f8fafc",
                 }}
                 formatter={(value: number | string) =>
-                  formatValue(Number(value), chart.yFormat)
+                  safeTooltipFormat(value, chart.yFormat)
                 }
               />
               <Legend wrapperStyle={{ fontSize: "12px" }} />
@@ -115,6 +148,7 @@ export function ChartRenderer({ chart, chartRef }: ChartRendererProps) {
             </BarChart>
           )}
         </ResponsiveContainer>
+      </div>
       </div>
     </div>
   );

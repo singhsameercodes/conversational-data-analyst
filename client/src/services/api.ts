@@ -8,7 +8,16 @@ import type {
 const API_BASE = "/api";
 
 async function parseJson<T>(res: Response): Promise<ApiSuccess<T>> {
-  const payload = (await res.json()) as ApiSuccess<T> | ApiErrorBody;
+  const raw = await res.text();
+  let payload: ApiSuccess<T> | ApiErrorBody;
+  try {
+    payload = JSON.parse(raw) as ApiSuccess<T> | ApiErrorBody;
+  } catch {
+    throw new Error(
+      "Unable to reach the backend API. Please verify the server is running on port 4000.",
+    );
+  }
+
   if (!res.ok || !payload.success) {
     const errMsg = !payload.success ? payload.error.message : "Request failed.";
     throw new Error(errMsg);
@@ -31,12 +40,27 @@ export async function fetchExamples(): Promise<string[]> {
 export async function askAnalyst(params: {
   question: string;
   threadId: string;
+  signal?: AbortSignal;
 }): Promise<{ data: AnalyticsResponse; threadId: string; durationMs: number }> {
-  const res = await fetch(`${API_BASE}/chat`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(params),
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        question: params.question,
+        threadId: params.threadId,
+      }),
+      signal: params.signal,
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw err;
+    }
+    throw new Error(
+      "Network error while contacting the server. Please check your connection and try again.",
+    );
+  }
   const parsed = await parseJson<AnalyticsResponse>(res);
   return {
     data: parsed.data,

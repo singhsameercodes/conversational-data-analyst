@@ -7,6 +7,7 @@ export function formatValue(
 ): string {
   if (value === null || value === undefined) return "—";
   if (format === "text" || typeof value !== "number") return String(value);
+  if (!Number.isFinite(value)) return "—";
   if (format === "currency") {
     return new Intl.NumberFormat("en-IN", {
       style: "currency",
@@ -22,21 +23,24 @@ export function formatAxisTick(
   value: number,
   format: "number" | "currency" | "percent",
 ): string {
+  if (!Number.isFinite(value)) return "";
   if (format === "percent") return `${value}%`;
+  const abs = Math.abs(value);
+  const sign = value < 0 ? "-" : "";
   if (format === "currency") {
-    if (value >= 10000000) return `₹${(value / 10000000).toFixed(1)}Cr`;
-    if (value >= 100000) return `₹${(value / 100000).toFixed(1)}L`;
-    if (value >= 1000) return `₹${(value / 1000).toFixed(0)}k`;
-    return `₹${value}`;
+    if (abs >= 10000000) return `${sign}₹${(abs / 10000000).toFixed(1)}Cr`;
+    if (abs >= 100000) return `${sign}₹${(abs / 100000).toFixed(1)}L`;
+    if (abs >= 1000) return `${sign}₹${(abs / 1000).toFixed(0)}k`;
+    return `${sign}₹${abs}`;
   }
-  if (value >= 1000) return `${(value / 1000).toFixed(1)}k`;
+  if (abs >= 1000) return `${sign}${(abs / 1000).toFixed(1)}k`;
   return String(value);
 }
 
 export function tableToCsv(table: TableSpec): string {
   const escape = (v: string | number | null | undefined): string => {
     const s = v === null || v === undefined ? "" : String(v);
-    return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+    return /[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
   };
   const header = table.columns.map((c) => escape(c.label)).join(",");
   const lines = table.rows.map((row) =>
@@ -46,11 +50,14 @@ export function tableToCsv(table: TableSpec): string {
 }
 
 export async function copyText(text: string): Promise<void> {
+  if (!navigator.clipboard?.writeText) {
+    throw new Error("Clipboard API is unavailable in this browser context.");
+  }
   await navigator.clipboard.writeText(text);
 }
 
 export async function copyJson(response: AnalyticsResponse): Promise<void> {
-  await navigator.clipboard.writeText(JSON.stringify(response, null, 2));
+  await copyText(JSON.stringify(response, null, 2));
 }
 
 export async function copyOrDownloadChartPng(

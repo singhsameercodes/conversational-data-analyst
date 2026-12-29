@@ -5,17 +5,20 @@ import { ChartRenderer } from "./ChartRenderer";
 import { CopyToolbar } from "./CopyToolbar";
 import { DataTable } from "./DataTable";
 import { KpiGrid } from "./KpiGrid";
+import { MarkdownAnswer } from "./MarkdownAnswer";
 import { PromptSuggestions } from "./PromptSuggestions";
 
 interface AnalyticsCardProps {
   response: AnalyticsResponse;
   durationMs?: number;
+  disabled?: boolean;
   onFollowUp: (question: string) => void;
 }
 
 export function AnalyticsCard({
   response,
   durationMs,
+  disabled = false,
   onFollowUp,
 }: AnalyticsCardProps) {
   const chartRef = useRef<HTMLDivElement>(null);
@@ -31,12 +34,12 @@ export function AnalyticsCard({
           : "bg-slate-900 border-slate-800"
       }`}
     >
-      {/* Textual Answer */}
+      {/* Markdown Answer */}
       <div className="flex items-start gap-2.5">
         {isOutOfScope && (
-          <AlertTriangle className="h-4 w-4 text-amber-400 mt-0.5 shrink-0" />
+          <AlertTriangle className="h-4 w-4 text-amber-400 mt-1 shrink-0" />
         )}
-        <p className="text-sm text-slate-100 leading-relaxed">{response.answer}</p>
+        <MarkdownAnswer content={response.answer} />
       </div>
 
       {/* Metadata pills & query transparency toggle */}
@@ -45,9 +48,9 @@ export function AnalyticsCard({
           <ShieldCheck className="h-3 w-3" />
           Safe Read-Only ORM
         </span>
-        {response.datasetsUsed.map((ds) => (
+        {response.datasetsUsed.map((ds, idx) => (
           <span
-            key={ds}
+            key={`${ds}-${idx}`}
             className="rounded-full bg-slate-800 border border-slate-700 text-slate-300 px-2.5 py-0.5 font-mono"
           >
             {ds}
@@ -81,7 +84,11 @@ export function AnalyticsCard({
       {response.suggestedFollowUps.length > 0 && (
         <div className="space-y-2">
           <p className="text-[11px] text-slate-400 font-medium">Suggested follow-ups</p>
-          <PromptSuggestions questions={response.suggestedFollowUps} onSelect={onFollowUp} />
+          <PromptSuggestions
+            questions={response.suggestedFollowUps}
+            onSelect={onFollowUp}
+            disabled={disabled}
+          />
         </div>
       )}
 

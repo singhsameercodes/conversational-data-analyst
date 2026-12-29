@@ -9,7 +9,7 @@ const EnvSchema = z.object({
   DEEPSEEK_BASE_URL: z.string().url().default("https://api.deepseek.com"),
   DEEPSEEK_MODEL: z.string().min(1).default("deepseek-flash"),
   CLIENT_ORIGIN: z.string().min(1).default("http://localhost:5173"),
-  AGENT_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(30000),
+  AGENT_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(60000),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

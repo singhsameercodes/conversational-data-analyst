@@ -38,14 +38,17 @@ export function ChatInput({ onSend, disabled }: ChatInputProps) {
       <div className="max-w-5xl mx-auto flex items-end gap-2">
         <div className="flex-1 relative">
           <textarea
+            id="chat-question-input"
+            name="question"
+            aria-label="Ask a banking business question"
             rows={1}
             value={value}
             maxLength={MAX_LEN}
             disabled={disabled}
             onKeyDown={handleKeyDown}
             onChange={(e) => setValue(e.target.value)}
-            placeholder="Ask a banking business question (e.g., Which branches have the highest rejection rate?)"
-            className="w-full resize-none rounded-xl bg-slate-950 border border-slate-700 focus:border-blue-500 focus:outline-none px-4 py-2.5 pr-16 text-sm text-slate-100 placeholder:text-slate-500 disabled:opacity-60"
+            placeholder="Ask a banking question..."
+            className="w-full resize-none overflow-hidden rounded-xl bg-slate-950 border border-slate-700 focus:border-blue-500 focus:outline-none px-4 py-2.5 pr-16 text-sm text-slate-100 placeholder:text-slate-500 disabled:opacity-60"
           />
           <span className="absolute right-3 bottom-2.5 text-[11px] text-slate-500">
             {value.length}/{MAX_LEN}

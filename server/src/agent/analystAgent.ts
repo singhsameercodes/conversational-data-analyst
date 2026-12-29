@@ -10,6 +10,12 @@ import {
 import { ANALYST_SYSTEM_PROMPT } from "./prompts.js";
 import { analyticsTools } from "./tools.js";
 
+const FALLBACK_SUGGESTIONS = [
+  "Show monthly onboarding applications by customer segment.",
+  "Which branches have the highest rejection rate?",
+  "Show the top five customers by transaction value.",
+];
+
 const checkpointer = new MemorySaver();
 let cachedAgent: ReturnType<typeof createAgent> | null = null;
 
@@ -45,6 +51,24 @@ function getAgent() {
   return cachedAgent;
 }
 
+function extractFallbackText(result: unknown): string | null {
+  if (typeof result !== "object" || result === null || !("messages" in result)) {
+    return null;
+  }
+  const messages = (result as { messages?: unknown }).messages;
+  if (!Array.isArray(messages) || messages.length === 0) return null;
+
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const msg = messages[i] as { content?: unknown; _getType?: () => string; role?: string };
+    const role = typeof msg._getType === "function" ? msg._getType() : msg.role;
+    if (role !== "ai" && role !== "assistant") continue;
+    if (typeof msg.content === "string" && msg.content.trim().length > 0) {
+      return msg.content.trim();
+    }
+  }
+  return null;
+}
+
 export async function runAnalystAgent(input: {
   question: string;
   threadId: string;
@@ -66,16 +90,31 @@ export async function runAnalystAgent(input: {
 
     const structured = (result as { structuredResponse?: unknown }).structuredResponse;
     const parsed = AnalyticsResponseSchema.safeParse(structured);
-    if (!parsed.success) {
-      console.error("Agent structuredResponse failed Zod check:", parsed.error.flatten());
-      throw new AppError(
-        502,
-        "AGENT_INVALID_OUTPUT",
-        "The AI analyst returned an unexpected response format. Please rephrase your question and try again.",
-      );
+    if (parsed.success) {
+      return parsed.data;
     }
 
-    return parsed.data;
+    // Fallback when model refuses prompt injections/out-of-scope prompts in plain text instead of tool call
+    const fallbackText = extractFallbackText(result);
+    if (fallbackText) {
+      return {
+        status: "out_of_scope",
+        answer: fallbackText,
+        datasetsUsed: [],
+        queryPreview: "None (response returned without executing database queries).",
+        kpis: [],
+        chart: null,
+        table: null,
+        suggestedFollowUps: FALLBACK_SUGGESTIONS,
+      };
+    }
+
+    console.error("Agent structuredResponse failed Zod check:", parsed.error.flatten());
+    throw new AppError(
+      502,
+      "AGENT_INVALID_OUTPUT",
+      "The AI analyst returned an unexpected response format. Please rephrase your question and try again.",
+    );
   } catch (err: unknown) {
     if (err instanceof AppError) throw err;
     if (err instanceof Error && err.name === "AbortError") {

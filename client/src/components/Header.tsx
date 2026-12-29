@@ -26,14 +26,20 @@ export function Header({ health, healthError, onNewChat }: HeaderProps) {
 
       <div className="flex items-center gap-2 sm:gap-3">
         {health ? (
-          <div className="hidden md:flex items-center gap-2 text-xs text-slate-300 bg-slate-800/80 border border-slate-700 rounded-full px-3 py-1.5">
-            <span className="h-2 w-2 rounded-full bg-emerald-400" />
-            <Database className="h-3.5 w-3.5 text-slate-400" />
-            <span>
-              {health.counts.branches} branches · {health.counts.customers} customers ·{" "}
-              {health.counts.onboardingApplications} apps · {health.counts.transactions} txns
-            </span>
-          </div>
+          <>
+            <div className="hidden md:flex items-center gap-2 text-xs text-slate-300 bg-slate-800/80 border border-slate-700 rounded-full px-3 py-1.5">
+              <span className="h-2 w-2 rounded-full bg-emerald-400" />
+              <Database className="h-3.5 w-3.5 text-slate-400" />
+              <span>
+                {health.counts.branches} branches · {health.counts.customers} customers ·{" "}
+                {health.counts.onboardingApplications} apps · {health.counts.transactions} txns
+              </span>
+            </div>
+            <div className="flex md:hidden items-center gap-1.5 text-[11px] text-slate-300 bg-slate-800/80 border border-slate-700 rounded-full px-2.5 py-1">
+              <span className="h-2 w-2 rounded-full bg-emerald-400" />
+              <span>DB Live</span>
+            </div>
+          </>
         ) : (
           <div
             className={`text-xs rounded-full px-3 py-1.5 border ${

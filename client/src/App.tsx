@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BarChart3 } from "lucide-react";
 import { ChatInput } from "./components/ChatInput";
 import { ChatMessageList } from "./components/ChatMessageList";
@@ -21,6 +21,8 @@ export function App() {
   const [health, setHealth] = useState<HealthData | null>(null);
   const [healthError, setHealthError] = useState(false);
   const [loading, setLoading] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
+  const epochRef = useRef(0);
 
   useEffect(() => {
     fetchHealth()
@@ -35,10 +37,18 @@ export function App() {
       .catch(() => {
         /* keep default examples */
       });
+
+    return () => {
+      abortRef.current?.abort();
+    };
   }, []);
 
   const handleSend = useCallback(
     async (question: string) => {
+      const epoch = epochRef.current;
+      const controller = new AbortController();
+      abortRef.current = controller;
+
       const userMsg: ChatMessage = {
         id: crypto.randomUUID(),
         role: "user",
@@ -49,7 +59,12 @@ export function App() {
       setLoading(true);
 
       try {
-        const result = await askAnalyst({ question, threadId });
+        const result = await askAnalyst({
+          question,
+          threadId,
+          signal: controller.signal,
+        });
+        if (epoch !== epochRef.current) return;
         setThreadId(result.threadId);
         setMessages((prev) => [
           ...prev,
@@ -62,6 +77,8 @@ export function App() {
           },
         ]);
       } catch (err) {
+        if (epoch !== epochRef.current) return;
+        if (err instanceof DOMException && err.name === "AbortError") return;
         setMessages((prev) => [
           ...prev,
           {
@@ -75,13 +92,19 @@ export function App() {
           },
         ]);
       } finally {
-        setLoading(false);
+        if (epoch === epochRef.current) {
+          setLoading(false);
+        }
       }
     },
     [threadId],
   );
 
   function handleNewChat() {
+    epochRef.current += 1;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setLoading(false);
     setMessages([]);
     setThreadId(crypto.randomUUID());
   }
